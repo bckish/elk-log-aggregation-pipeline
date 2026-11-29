@@ -1,0 +1,26 @@
+{
+  "uid": "synthetic-checkout",
+  "title": "Synthetic Checkout Observability",
+  "schemaVersion": 41,
+  "tags": ["local", "synthetic"],
+  "timezone": "browser",
+  "time": {"from": "now-15m", "to": "now"},
+  "panels": [
+    {
+      "id": 1,
+      "title": "Checkout errors in last 5 minutes",
+      "type": "stat",
+      "datasource": {"type": "loki", "uid": "local-loki"},
+      "gridPos": {"x": 0, "y": 0, "w": 12, "h": 6},
+      "targets": [{"refId": "A", "expr": "sum(count_over_time({service_name=\"checkout\",environment=\"synthetic\",level=\"error\"}[5m]))", "queryType": "instant"}]
+    },
+    {
+      "id": 2,
+      "title": "Synthetic checkout events",
+      "type": "logs",
+      "datasource": {"type": "loki", "uid": "local-loki"},
+      "gridPos": {"x": 0, "y": 6, "w": 24, "h": 12},
+      "targets": [{"refId": "A", "expr": "{service_name=\"checkout\",environment=\"synthetic\"}", "queryType": "range"}]
+    }
+  ]
+}

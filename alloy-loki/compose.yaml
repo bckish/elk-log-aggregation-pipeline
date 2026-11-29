@@ -10,9 +10,20 @@ services:
     volumes:
       - ./config.alloy:/etc/alloy/config.alloy:ro
       - logs:/logs:ro
+  grafana:
+    image: grafana/grafana:13.3.2
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: "${LAB_GRAFANA_PASSWORD:?Run verify.sh}"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
   probe:
     image: python:3.13-alpine
     profiles: [verification]
+    environment:
+      LAB_GRAFANA_PASSWORD: "${LAB_GRAFANA_PASSWORD:?Run verify.sh}"
     volumes:
       - logs:/logs
       - ./verify.py:/verify.py:ro
