@@ -1,0 +1,24 @@
+loki.source.file "synthetic" {
+  targets = [{"__path__" = "/logs/checkout.log", "service_name" = "checkout", "environment" = "synthetic"}]
+  forward_to = [loki.process.structured.receiver]
+  file_match {
+    enabled = true
+    sync_period = "2s"
+  }
+}
+
+loki.process "structured" {
+  stage.json {
+    expressions = { level = "level" }
+  }
+  stage.labels {
+    values = { level = "" }
+  }
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
