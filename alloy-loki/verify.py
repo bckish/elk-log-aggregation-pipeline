@@ -1,4 +1,6 @@
+import base64
 import json
+import os
 import pathlib
 import time
 import urllib.parse
@@ -37,3 +39,19 @@ selector = '{service_name="checkout",environment="synthetic"'
 wait_for(lambda: {item["message"] for item in query(selector + '}')} == set(EXPECTED.values()), "both ingested log entries")
 wait_for(lambda: [item["message"] for item in query(selector + ',level="error"}')] == [EXPECTED["error"]], "error-only label filtering")
 print("PASS: both structured events shipped through Alloy; Loki label filter returned only the synthetic error")
+
+
+def grafana(path):
+    auth = base64.b64encode(f"admin:{os.environ['LAB_GRAFANA_PASSWORD']}".encode()).decode()
+    req = urllib.request.Request("http://grafana:3000" + path, headers={"Authorization": f"Basic {auth}"})
+    with urllib.request.urlopen(req, timeout=5) as response:
+        return json.load(response)
+
+
+wait_for(lambda: grafana("/api/health")["database"] == "ok", "Grafana database")
+wait_for(lambda: grafana("/api/datasources/uid/local-loki")["url"] == "http://loki:3100", "provisioned Loki datasource")
+wait_for(lambda: len(grafana("/api/dashboards/uid/synthetic-checkout")["dashboard"]["panels"]) == 2, "provisioned dashboard")
+expr = 'sum(count_over_time({service_name="checkout",environment="synthetic",level="error"}[5m]))'
+params = urllib.parse.urlencode({"query": expr})
+wait_for(lambda: float(grafana("/api/datasources/proxy/uid/local-loki/loki/api/v1/query?" + params)["data"]["result"][0]["value"][1]) == 1., "Grafana datasource error count")
+print("PASS: Grafana provisioned dashboard and authenticated Loki datasource query returned exactly one error")
