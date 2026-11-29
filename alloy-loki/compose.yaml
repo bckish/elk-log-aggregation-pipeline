@@ -1,0 +1,20 @@
+services:
+  loki:
+    image: grafana/loki:3.7.0
+    command: [-config.file=/etc/loki/loki.yaml]
+    volumes:
+      - ./loki.yaml:/etc/loki/loki.yaml:ro
+  alloy:
+    image: grafana/alloy:v1.22.0
+    command: [run, --storage.path=/tmp/alloy, /etc/alloy/config.alloy]
+    volumes:
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+      - logs:/logs:ro
+  probe:
+    image: python:3.13-alpine
+    profiles: [verification]
+    volumes:
+      - logs:/logs
+      - ./verify.py:/verify.py:ro
+volumes:
+  logs:
