@@ -69,3 +69,12 @@ kind delete cluster --name alloy-logs --kubeconfig ./logs.kubeconfig
 The script runs Alloy 1.22.0 and Loki 3.7.0 in a unique local namespace. Alloy uses the Kubernetes log API with a namespaced Role granting pod discovery and pod-log reads only in that namespace, and a relabel rule selects the synthetic checkout pod. An actual non-root HTTP workload emits fixed JSON stdout records for one success and one simulated error. The isolated probe calls those endpoints and queries Loki.
 
 Verified 30 November 2026: namespace-local pod log access was allowed, access in an unrelated namespace was denied, and Loki returned the two actual pod events with exactly one error through the Alloy label filter. No Docker socket, host filesystem, real application logs, external endpoint or cloud cluster was accessed. CI repeats the full Kind test. Production retention, access controls, TLS and multi-node scaling remain outside this lab.
+## Three-node local OpenSearch recovery
+
+```bash
+bash ha-opensearch/verify.sh
+```
+
+Three actual OpenSearch 3.10.1 nodes use separate data volumes on an internal disposable Docker network. The verifier waits for a green cluster, creates a one-shard/two-replica synthetic index, requires all three shard copies for two writes, identifies and stops the active cluster manager, then checks two surviving nodes, a new manager, active primary shards and the exact original records. It writes a third record requiring both surviving copies and verifies all three in sorted order.
+
+Verified 30 November 2026: manager election, expected yellow state with the third replica unavailable, preserved original records and replicated post-election write passed. Security is disabled only inside the isolated synthetic lab, with no published ports. This does not demonstrate managed OpenSearch, TLS/authentication, multi-AZ resilience or production recovery time. The project containers and data volumes are removed after each test.
