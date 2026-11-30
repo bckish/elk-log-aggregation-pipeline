@@ -1,0 +1,42 @@
+x-node: &node
+  image: opensearchproject/opensearch:3.10.1
+  networks: [lab]
+  ulimits:
+    nofile: {soft: 65536, hard: 65536}
+x-env: &env
+  cluster.name: portfolio-local-ha
+  discovery.seed_hosts: search1,search2,search3
+  cluster.initial_cluster_manager_nodes: search1,search2,search3
+  DISABLE_INSTALL_DEMO_CONFIG: "true"
+  DISABLE_SECURITY_PLUGIN: "true"
+  OPENSEARCH_JAVA_OPTS: "-Xms384m -Xmx384m"
+services:
+  search1:
+    <<: *node
+    environment:
+      <<: *env
+      node.name: search1
+    volumes: [data1:/usr/share/opensearch/data]
+  search2:
+    <<: *node
+    environment:
+      <<: *env
+      node.name: search2
+    volumes: [data2:/usr/share/opensearch/data]
+  search3:
+    <<: *node
+    environment:
+      <<: *env
+      node.name: search3
+    volumes: [data3:/usr/share/opensearch/data]
+  probe:
+    image: python:3.13-alpine
+    profiles: [probe]
+    networks: [lab]
+    volumes: [./verify.py:/verify.py:ro]
+networks:
+  lab: {internal: true}
+volumes:
+  data1:
+  data2:
+  data3:
