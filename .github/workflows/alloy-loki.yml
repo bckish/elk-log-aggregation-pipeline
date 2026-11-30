@@ -11,6 +11,7 @@ jobs:
       - run: bash opensearch/verify.sh
       - run: bash fluentd-opensearch/verify.sh
       - run: bash ha-opensearch/verify.sh
+      - run: bash falco/verify.sh
   kubernetes-logs:
     runs-on: ubuntu-latest
     steps:
