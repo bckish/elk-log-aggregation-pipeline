@@ -47,3 +47,25 @@ bash opensearch/verify.sh
 ```
 
 OpenSearch 3.10.1 runs in a disposable private Compose network with no host ports, using 512 MiB Java heap and synthetic JSON data. Security is disabled for the isolated evaluation only. The verification defines strict typed mappings, indexes three test records, filters one exact checkout error, and verifies a level aggregation of two errors and one info event. Verified 29 November 2026: all indexing, filter and aggregation checks passed. Production authentication, TLS, retention, dashboards and actual log forwarding are separate milestones. See [OpenSearch Docker installation](https://docs.opensearch.org/latest/install-and-configure/install-opensearch/docker/).
+
+## Fluentd to OpenSearch ingestion
+
+```bash
+bash fluentd-opensearch/verify.sh
+```
+
+The optional Compose project builds a digest-pinned Fluentd 1.19.4 image with OpenSearch output plugin 1.1.8. A private HTTP input accepts bounded synthetic JSON events tagged `checkout.events`; the output writes to one fixed index with event ID as the document ID, a bounded memory buffer and retry count. The target index uses strict mappings. Other tags are discarded. No host ports, production logs, cloud endpoints or secret values are involved.
+
+Verified 30 November 2026: four delivered events (one identical replay) yielded exactly three unique OpenSearch documents, matching identifiers and messages and an aggregation of two errors and one info event. This is a local unauthenticated educational pipeline, not a production secure collector, durable buffer, replay guarantee or managed OpenSearch deployment. CI repeats the integration.
+
+## Actual Kubernetes pod logs using Alloy and Loki
+
+```bash
+kind create cluster --name alloy-logs --image kindest/node:v1.34.3 --kubeconfig ./logs.kubeconfig
+bash kubernetes-alloy/verify.sh ./logs.kubeconfig
+kind delete cluster --name alloy-logs --kubeconfig ./logs.kubeconfig
+```
+
+The script runs Alloy 1.22.0 and Loki 3.7.0 in a unique local namespace. Alloy uses the Kubernetes log API with a namespaced Role granting pod discovery and pod-log reads only in that namespace, and a relabel rule selects the synthetic checkout pod. An actual non-root HTTP workload emits fixed JSON stdout records for one success and one simulated error. The isolated probe calls those endpoints and queries Loki.
+
+Verified 30 November 2026: namespace-local pod log access was allowed, access in an unrelated namespace was denied, and Loki returned the two actual pod events with exactly one error through the Alloy label filter. No Docker socket, host filesystem, real application logs, external endpoint or cloud cluster was accessed. CI repeats the full Kind test. Production retention, access controls, TLS and multi-node scaling remain outside this lab.
