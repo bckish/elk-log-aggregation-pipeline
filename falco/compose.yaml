@@ -1,0 +1,31 @@
+services:
+  falco:
+    build: .
+    entrypoint: ["/usr/bin/falco"]
+    command: ["-c", "/lab/falco.yaml", "--disable-source", "syscall"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [lab]
+  sidekick:
+    image: falcosecurity/falcosidekick:2.35.1
+    environment:
+      WEBHOOK_ADDRESS: http://sink:8080/alerts
+      WEBHOOK_MINIMUMPRIORITY: warning
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [lab]
+  sink:
+    image: python:3.13-alpine
+    command: [python, /lab/sink.py]
+    volumes: [./sink.py:/lab/sink.py:ro]
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [lab]
+  probe:
+    image: python:3.13-alpine
+    profiles: [probe]
+    volumes: [./verify.py:/lab/verify.py:ro]
+    networks: [lab]
+networks:
+  lab: {internal: true}

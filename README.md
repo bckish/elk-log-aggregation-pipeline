@@ -78,3 +78,13 @@ bash ha-opensearch/verify.sh
 Three actual OpenSearch 3.10.1 nodes use separate data volumes on an internal disposable Docker network. The verifier waits for a green cluster, creates a one-shard/two-replica synthetic index, requires all three shard copies for two writes, identifies and stops the active cluster manager, then checks two surviving nodes, a new manager, active primary shards and the exact original records. It writes a third record requiring both surviving copies and verifies all three in sorted order.
 
 Verified 30 November 2026: manager election, expected yellow state with the third replica unavailable, preserved original records and replicated post-election write passed. Security is disabled only inside the isolated synthetic lab, with no published ports. This does not demonstrate managed OpenSearch, TLS/authentication, multi-AZ resilience or production recovery time. The project containers and data volumes are removed after each test.
+
+## Defensive Falco audit-event and Falcosidekick monitoring
+
+```bash
+bash falco/verify.sh
+```
+
+Real Falco 0.45.2 loads the version-pinned Kubernetes audit source plugin 0.18.0; falcoctl verifies the plugin artifact signature during the image build. The userspace-only rule watches a deliberately benign configuration creation in a fictional namespace. The script sends three fabricated audit events over the internal network; two normal controls are intentionally not matched. Actual Falcosidekick 2.35.1 forwards the matched alert to an in-memory local receiver and the verifier checks its rule, source, priority and exact synthetic object fields.
+
+Verified 30 November 2026: one expected configuration-review alert reached the receiver; the normal read and unrelated namespace control produced none. The test uses no privileged container, syscall driver, host mount, actual audit log, external notification or automatic remediation. It demonstrates the audit-plugin alert pipeline, not kernel/eBPF runtime detection or production alert coverage. See [Falco Kubernetes audit event source](https://falco.org/docs/concepts/event-sources/plugins/kubernetes-audit/).

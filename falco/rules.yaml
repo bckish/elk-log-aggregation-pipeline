@@ -1,0 +1,7 @@
+- rule: Synthetic configuration change review
+  desc: Review a benign configuration creation in the synthetic lab namespace.
+  condition: ka.verb = create and ka.target.resource = configmaps and ka.target.namespace = portfolio-audit-lab
+  output: "Synthetic configuration review (namespace=%ka.target.namespace name=%ka.target.name)"
+  priority: WARNING
+  source: k8s_audit
+  tags: [portfolio, synthetic, review]

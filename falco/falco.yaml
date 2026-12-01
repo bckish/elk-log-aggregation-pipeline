@@ -1,0 +1,15 @@
+rules_files: [/lab/rules.yaml]
+json_output: true
+json_include_output_property: true
+stdout_output: {enabled: true}
+http_output:
+  enabled: true
+  url: http://sidekick:2801/
+  insecure: false
+plugins_hostinfo: false
+plugins:
+  - name: k8saudit
+    library_path: /usr/share/falco/plugins/libk8saudit.so
+    init_config: ""
+    open_params: "http://:9765/k8s-audit"
+load_plugins: [k8saudit]
